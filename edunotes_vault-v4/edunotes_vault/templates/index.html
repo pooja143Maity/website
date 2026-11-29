@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDUNOTES VAULT - Educational Notepad</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- Lock Screen Overlay -->
+    <div id="lock-screen" class="lock-overlay">
+        <div class="lock-box">
+            <h2>🔒 EDUNOTES VAULT</h2>
+            <p>EDUCATIONAL SYSTEM</p>
+            <input type="password" id="unlock-passcode" placeholder="Enter Passcode (Default: 1234)" onkeypress="if(event.key==='Enter') unlockVault()" />
+            <button class="btn-primary" onclick="unlockVault()">UNLOCK</button>
+            <small id="lock-error" style="color: #ef4444;"></small>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <div>
+                    <h2>EDUNOTES VAULT</h2>
+                    <p>EDUCATIONAL SYSTEM</p>
+                </div>
+                <button class="mobile-close-btn" onclick="toggleSidebar()">✕</button>
+            </div>
+
+            <div class="views">
+                <h4>VIEWS</h4>
+                <ul>
+                    <li class="active" onclick="filterView('all', this)">📚 All Notes <span id="all-count">0</span></li>
+                    <li onclick="filterView('pinned', this)">📌 Pinned <span id="pin-count">0</span></li>
+                    <li onclick="filterView('trash', this)">🗑 Trash <span id="trash-count">0</span></li>
+                </ul>
+            </div>
+
+            <div class="subjects">
+                <h4>SUBJECTS <button onclick="addSubject()">+ Add</button></h4>
+                <ul id="subject-list">
+                    <li class="active-sub" onclick="filterSubject('All', this)">All Subjects</li>
+                    <li onclick="filterSubject('General Notes', this)">General Notes</li>
+                </ul>
+            </div>
+
+            <div class="sidebar-footer">
+                <button onclick="toggleModal('passcode-modal')">Password</button>
+                <button onclick="toggleTheme()">Theme</button>
+                <button onclick="exportNotes()">Export JSON</button>
+                <button onclick="document.getElementById('restore-file').click()">Restore</button>
+                <button onclick="lockVault()" style="background:#dc2626; flex: 1 1 100%;">LOG OUT</button>
+                <input type="file" id="restore-file" accept=".json" style="display:none" onchange="restoreNotes(event)" />
+            </div>
+        </aside>
+
+        <!-- Saved Notes List Panel -->
+        <section class="notes-list-panel" id="notes-list-panel">
+            <div class="list-header">
+                <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+                <h3 id="current-view-title">All Notes</h3>
+                <button class="btn-primary" onclick="createNewNote()">+ Note</button>
+            </div>
+            <div class="search-box">
+                <input type="text" id="search-input" placeholder="🔍 Search notes..." oninput="renderNotesList()" />
+            </div>
+            <div id="notes-list" class="notes-items"></div>
+        </section>
+
+        <!-- Main Editor -->
+        <main class="main-editor" id="main-editor">
+            <header class="top-bar">
+                <div class="note-actions">
+                    <button class="mobile-back-btn" onclick="showNotesListMobile()">← Back</button>
+                    <button onclick="pinCurrentNote()">📌 Pin</button>
+                    <button onclick="copyNote()">📋 Copy</button>
+                    <button onclick="downloadTxt()">⬇ TXT</button>
+                    <button onclick="window.print()">🖨 PDF</button>
+                    <button onclick="deleteCurrentNote()">🗑 Delete</button>
+                </div>
+                <div class="user-info" onclick="toggleModal('profile-modal')">
+                    <div class="avatar" id="avatar-initials">ST</div>
+                    <div>
+                        <strong id="display-name">{{ profile.name }}</strong>
+                        <small id="display-email">{{ profile.email }}</small>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Rich Text Toolbar -->
+            <div class="format-toolbar">
+                <button type="button" onclick="formatDoc('bold')" title="Bold"><b>B</b></button>
+                <button type="button" onclick="formatDoc('italic')" title="Italic"><i>I</i></button>
+                <button type="button" onclick="formatDoc('underline')" title="Underline"><u>U</u></button>
+                <button type="button" onclick="formatDoc('formatBlock', 'H1')" title="Heading 1">H1</button>
+                <button type="button" onclick="formatDoc('formatBlock', 'H2')" title="Heading 2">H2</button>
+                <button type="button" onclick="formatDoc('insertUnorderedList')" title="Bullet List">• List</button>
+                <button type="button" onclick="formatDoc('insertOrderedList')" title="Numbered List">1. List</button>
+                <button type="button" onclick="highlightText()" title="Highlight">🖍 Highlight</button>
+            </div>
+
+            <div class="editor-area">
+                <input type="hidden" id="current-note-id" value="" />
+                <input type="text" id="note-title" placeholder="Note Title..." oninput="triggerAutoSave()" />
+                <div id="note-content" class="rich-editor" contenteditable="true" data-placeholder="Start typing your educational notes here..." oninput="handleEditorInput()"></div>
+            </div>
+
+            <footer class="status-bar">
+                <span id="word-stats">0 words | 0 characters | 0 min read</span>
+                <div>
+                    <span id="save-status" style="margin-right: 12px; font-style: italic;"></span>
+                    <button class="btn-save" onclick="saveNote(true)">Save Note</button>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Passcode Modal -->
+    <div id="passcode-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>CHANGE VAULT PASSCODE</h3>
+            <input type="password" id="curr-pass" placeholder="Current Passcode" />
+            <input type="password" id="new-pass" placeholder="New Passcode" />
+            <div class="modal-btns">
+                <button onclick="toggleModal('passcode-modal')">Cancel</button>
+                <button class="btn-primary" onclick="changePasscode()">Update Passcode</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div id="profile-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>EDIT STUDENT PROFILE</h3>
+            <input type="text" id="edit-name" value="{{ profile.name }}" placeholder="Student Name" />
+            <input type="email" id="edit-email" value="{{ profile.email }}" placeholder="Email Address" />
+            <div class="modal-btns">
+                <button onclick="toggleModal('profile-modal')">Cancel</button>
+                <button class="btn-primary" onclick="saveProfile()">Save Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
